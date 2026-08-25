@@ -33,8 +33,10 @@ export default function Login() {
         localStorage.setItem('chainquest_role', 'admin');
         navigate('/admin');
       } else if (data.role === 'PM') {
-        setTeamInfo(data.team);
-        setStep('role_select');
+        localStorage.setItem('chainquest_role', 'pm');
+        localStorage.setItem('chainquest_team_id', data.team.id);
+        localStorage.setItem('chainquest_cabinet_role', 'PM');
+        navigate('/pm/city');
       } else {
         // Logged in as a specific minister
         localStorage.setItem('chainquest_role', 'pm'); // Using pm route access for now
@@ -108,42 +110,7 @@ export default function Login() {
         </form>
         )}
 
-        {step === 'role_select' && (
-          <div className="flex flex-col gap-4 text-left">
-            <h2 className="text-xl font-bold text-slate-800 text-center mb-2">Select Your Cabinet Role</h2>
-            <p className="text-sm text-slate-500 text-center mb-4">You are logging in to <strong>{teamInfo?.name}</strong>. Choose your portfolio.</p>
-            
-            <div className="grid grid-cols-1 gap-3">
-              {[
-                { id: 'PM', name: 'Prime Minister', desc: 'Final authority on all decisions.' },
-                { id: 'FINANCE', name: 'Finance Minister', desc: 'Manage treasury, taxes, and markets.' },
-                { id: 'INFRASTRUCTURE', name: 'Minister of Infrastructure', desc: 'City planning and construction.' },
-                { id: 'DIPLOMACY', name: 'Minister of Foreign Affairs', desc: 'Treaties, alliances, and trade.' }
-              ].map(role => (
-                <button
-                  key={role.id}
-                  onClick={() => {
-                    localStorage.setItem('chainquest_role', 'pm');
-                    localStorage.setItem('chainquest_team_id', teamInfo.id);
-                    localStorage.setItem('chainquest_cabinet_role', role.id);
-                    navigate('/pm/city');
-                  }}
-                  className="w-full flex flex-col p-4 border border-slate-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-colors text-left group"
-                >
-                  <span className="font-bold text-slate-900 group-hover:text-blue-700">{role.name}</span>
-                  <span className="text-xs text-slate-500 mt-1">{role.desc}</span>
-                </button>
-              ))}
-            </div>
-            
-            <button 
-              onClick={() => setStep('login')}
-              className="text-sm text-slate-500 hover:text-slate-700 text-center mt-4 font-semibold"
-            >
-              Back to Login
-            </button>
-          </div>
-        )}
+
 
         <div className="mt-8 text-xs font-medium text-slate-400">
           Admin Login: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 border border-slate-200">admin / admin</code>

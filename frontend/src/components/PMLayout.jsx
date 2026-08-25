@@ -22,8 +22,35 @@ const PMLayout = () => {
   const { account, isConnecting, connectWallet, signMessage } = useWeb3();
   const [walletStatus, setWalletStatus] = useState('Unverified');
 
+  const rolePermissions = {
+    'PM': ['CABINET', 'APPROVALS', 'COUNTRY', 'CITY', 'ECONOMY', 'MARKET', 'PROJECTS', 'RESEARCH', 'DIPLOMACY', 'LEADERBOARD'],
+    'FINANCE_MINISTER': ['ECONOMY', 'MARKET', 'LEADERBOARD'],
+    'INFRASTRUCTURE_MINISTER': ['CITY', 'PROJECTS', 'LEADERBOARD'],
+    'FOREIGN_MINISTER': ['DIPLOMACY', 'LEADERBOARD'],
+    'DEFENSE_MINISTER': ['CITY', 'DIPLOMACY', 'LEADERBOARD'],
+    'TRADE_MINISTER': ['MARKET', 'DIPLOMACY', 'LEADERBOARD'],
+    'ENERGY_MINISTER': ['CITY', 'ECONOMY', 'LEADERBOARD'],
+    'RESEARCH_MINISTER': ['RESEARCH', 'LEADERBOARD'],
+    'HEALTH_MINISTER': ['CITY', 'ECONOMY', 'LEADERBOARD'],
+    'INTERIOR_MINISTER': ['COUNTRY', 'CITY', 'ECONOMY', 'LEADERBOARD']
+  };
+
+  const allowedTabs = rolePermissions[cabinetRole] || rolePermissions['PM'];
+
   useEffect(() => {
     if (!teamId) navigate('/login');
+    
+    // Route Protection Logic
+    if (location.pathname !== '/pm') {
+      const currentTabName = location.pathname.split('/pm/')[1]?.toUpperCase();
+      // If the current tab name isn't in allowedTabs (and they aren't at root), redirect to first allowed tab
+      if (currentTabName && !allowedTabs.includes(currentTabName)) {
+        if (allowedTabs.length > 0) {
+           navigate(`/pm/${allowedTabs[0].toLowerCase()}`);
+        }
+      }
+    }
+
     // Fetch wallet status from DB
     if (teamId) {
       fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/auth/team/${teamId}`)
@@ -59,7 +86,7 @@ const PMLayout = () => {
     }
   };
 
-  const navItems = [
+  const allNavItems = [
     { name: 'CABINET', path: '/pm/cabinet', icon: Users },
     { name: 'APPROVALS', path: '/pm/approvals', icon: FileCheck },
     { name: 'COUNTRY', path: '/pm/country', icon: Building2 },
@@ -71,6 +98,8 @@ const PMLayout = () => {
     { name: 'DIPLOMACY', path: '/pm/diplomacy', icon: Handshake },
     { name: 'LEADERBOARD', path: '/pm/leaderboard', icon: Trophy },
   ];
+
+  const navItems = allNavItems.filter(item => allowedTabs.includes(item.name));
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-bg-main text-slate-800">

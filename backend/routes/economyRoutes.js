@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../prismaClient');
 const mlService = require('../services/mlService');
+const { requireRole } = require('../middleware/authMiddleware');
 
 // Get current economy status and predictions
 router.get('/transactions/:teamId', async (req, res) => {
@@ -48,7 +49,7 @@ router.get('/:teamId', async (req, res) => {
 });
 
 // Update Tax and Policies
-router.post('/update', async (req, res) => {
+router.post('/update', requireRole('economy'), async (req, res) => {
   try {
     const { teamId, taxRate, activePolicies, budgets } = req.body;
     
