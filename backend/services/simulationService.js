@@ -1,6 +1,7 @@
 const prisma = require('../prismaClient');
 const mlService = require('./mlService');
 const { PROGRESSION_LEVELS } = require('../config/progression');
+const marketService = require('./marketService');
 
 const BUILDING_STATS = {
   // Residential
@@ -29,11 +30,13 @@ const BUILDING_STATS = {
   'Small Farm': { cost: 100000, popCapacity: 0, jobs: 10, maintenance: 200, type: 'agricultural', color: '#f59e0b', icon: '🌾' , size: { x: 2, z: 2 }, produces: { food: 500 } },
   'Large Farm': { cost: 500000, popCapacity: 0, jobs: 50, maintenance: 1000, type: 'agricultural', color: '#f59e0b', icon: '🚜' , size: { x: 3, z: 3 }, produces: { food: 3000 } },
   'Livestock Farm': { cost: 400000, popCapacity: 0, jobs: 40, maintenance: 1200, type: 'agricultural', color: '#f59e0b', icon: '🐄' , size: { x: 2, z: 2 }, produces: { food: 2000 } },
-  'Small Factory': { cost: 300000, popCapacity: 0, jobs: 80, maintenance: 1000, type: 'industrial', color: '#f59e0b', icon: '🏭' , size: { x: 2, z: 2 }, consumes: { energy: 100 }, produces: { materials: 500 } },
+  'Small Factory': { cost: 300000, popCapacity: 0, jobs: 80, maintenance: 1000, type: 'industrial', color: '#f59e0b', icon: '🏭' , size: { x: 2, z: 2 }, consumes: { energy: 100 }, produces: { concrete: 500 } },
   'Heavy Industry': { cost: 1500000, popCapacity: 0, jobs: 400, maintenance: 5000, type: 'industrial', color: '#f59e0b', icon: '⚒️' , size: { x: 4, z: 4 }, consumes: { energy: 1000 }, produces: { steel: 2000 } },
-  'Tech Manufacturer': { cost: 3000000, popCapacity: 0, jobs: 500, maintenance: 8000, type: 'industrial', color: '#f59e0b', icon: '🔋' , size: { x: 2, z: 2 }, consumes: { energy: 2000, steel: 500 }, produces: { electronics: 1000 } },
-  'Warehouse': { cost: 400000, popCapacity: 0, jobs: 40, maintenance: 1500, type: 'industrial', color: '#f59e0b', icon: '📦' , size: { x: 2, z: 2 } },
-  'Oil Refinery': { cost: 5000000, popCapacity: 0, jobs: 300, maintenance: 20000, type: 'industrial', color: '#f59e0b', icon: '🛢️' , size: { x: 4, z: 4 }, produces: { oil: 5000 } },
+  'Tech Manufacturer': { cost: 3000000, popCapacity: 0, jobs: 500, maintenance: 8000, type: 'industrial', color: '#f59e0b', icon: '🔋' , size: { x: 2, z: 2 }, consumes: { energy: 2000, steel: 500, 'rare earths': 50 }, produces: { electronics: 1000 } },
+  'Warehouse': { cost: 400000, popCapacity: 0, jobs: 40, maintenance: 1500, type: 'industrial', color: '#f59e0b', icon: '📦' , size: { x: 2, z: 2 }, consumes: { energy: 50 }, produces: { machinery: 200 } },
+  'Oil Refinery': { cost: 5000000, popCapacity: 0, jobs: 300, maintenance: 20000, type: 'industrial', color: '#f59e0b', icon: '🛢️' , size: { x: 4, z: 4 }, consumes: { energy: 5000 }, produces: { oil: 5000, gas: 2000 } },
+  'Pharmaceutical Lab': { cost: 2000000, popCapacity: 0, jobs: 200, maintenance: 10000, type: 'industrial', color: '#f59e0b', icon: '💊', size: { x: 3, z: 3 }, consumes: { energy: 1000, water: 500 }, produces: { medicine: 1000 } },
+  'Jewelry Workshop': { cost: 800000, popCapacity: 0, jobs: 100, maintenance: 5000, type: 'industrial', color: '#f59e0b', icon: '💎', size: { x: 2, z: 2 }, consumes: { energy: 500, 'rare earths': 10 }, produces: { 'luxury goods': 50 } },
 
   // Civic & Educational
   'Small Clinic': { cost: 200000, popCapacity: 0, jobs: 20, maintenance: 1000, type: 'civic', color: '#ec4899', icon: '🩺' , size: { x: 1, z: 1 } },
@@ -48,9 +51,9 @@ const BUILDING_STATS = {
   'Museum': { cost: 1200000, popCapacity: 0, jobs: 80, maintenance: 5000, type: 'civic', color: '#ec4899', icon: '🏺' , size: { x: 2, z: 2 } },
 
   // Infrastructure & Transport
-  'Coal Power Plant': { cost: 1000000, popCapacity: 0, jobs: 100, maintenance: 4000, type: 'infrastructure', color: '#8b5cf6', icon: '🏭' , size: { x: 3, z: 3 }, consumes: { coal: 500 }, produces: { energy: 5000 } },
+  'Gas Power Plant': { cost: 1000000, popCapacity: 0, jobs: 100, maintenance: 4000, type: 'infrastructure', color: '#8b5cf6', icon: '🏭' , size: { x: 3, z: 3 }, consumes: { gas: 500 }, produces: { energy: 5000 } },
   'Solar Plant': { cost: 2000000, popCapacity: 0, jobs: 40, maintenance: 1000, type: 'infrastructure', color: '#8b5cf6', icon: '☀️' , size: { x: 4, z: 4 }, produces: { energy: 3000 } },
-  'Nuclear Plant': { cost: 8000000, popCapacity: 0, jobs: 300, maintenance: 15000, type: 'infrastructure', color: '#8b5cf6', icon: '☢️' , size: { x: 4, z: 4 }, consumes: { water: 500 }, produces: { energy: 20000 } },
+  'Nuclear Plant': { cost: 8000000, popCapacity: 0, jobs: 300, maintenance: 15000, type: 'infrastructure', color: '#8b5cf6', icon: '☢️' , size: { x: 4, z: 4 }, consumes: { water: 500, 'rare earths': 5 }, produces: { energy: 20000 } },
   'Water Treatment': { cost: 800000, popCapacity: 0, jobs: 40, maintenance: 2500, type: 'infrastructure', color: '#8b5cf6', icon: '💧' , size: { x: 2, z: 2 }, produces: { water: 5000 } },
   'Waste Management': { cost: 600000, popCapacity: 0, jobs: 50, maintenance: 3000, type: 'infrastructure', color: '#8b5cf6', icon: '🗑️' , size: { x: 2, z: 2 } },
   'Bus Station': { cost: 400000, popCapacity: 0, jobs: 60, maintenance: 2000, type: 'transport', color: '#8b5cf6', icon: '🚌' , size: { x: 2, z: 2 } },
@@ -108,6 +111,9 @@ class SimulationService {
       const countries = await prisma.country.findMany({
         include: { buildings: true, roadNodes: true }
       });
+
+      let globalDemands = {};
+      let globalSupplies = {};
 
       for (const country of countries) {
         let totalJobs = 0;
@@ -329,6 +335,12 @@ class SimulationService {
             inventory: inventory,
             dailyProduction: dailyProduction,
             dailyConsumption: dailyConsumption,
+            // Pack expenses into a JSON field for the frontend Economy Ledger
+            activeTreaties: JSON.stringify({
+              maintenance: totalMaintenance,
+              budget: budgetCost,
+              net: netIncome
+            }),
             pollution: totalPollution,
             transportEfficiency: transportEfficiency,
             // Clear out legacy columns to avoid double-counting
@@ -348,7 +360,19 @@ class SimulationService {
         this.io.emit('admin_tick', { countryId: country.id, newTreasury, newPopulation, newSatisfaction, newLevel, crises });
         
         console.log(`Updated Country [${country.name}]: +$${netIncome.toFixed(2)} net income, Pop: ${newPopulation}, City Lvl: ${newCityLevel}, Econ Lvl: ${newEconomicLevel}`);
+        
+        // Accumulate market demands/supplies
+        Object.keys(dailyConsumption).forEach(res => {
+          globalDemands[res] = (globalDemands[res] || 0) + dailyConsumption[res];
+        });
+        Object.keys(dailyProduction).forEach(res => {
+          globalSupplies[res] = (globalSupplies[res] || 0) + dailyProduction[res];
+        });
       }
+
+      // 8. Update Global Market Prices
+      await marketService.updateMarketPrices(globalDemands, globalSupplies);
+      
     } catch (error) {
       console.error('Error during simulation tick:', error);
     }

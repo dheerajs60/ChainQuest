@@ -23,9 +23,13 @@ const diplomacyRoutes = require('./routes/diplomacyRoutes');
 const marketRoutes = require('./routes/marketRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { SimulationService } = require('./services/simulationService');
+const marketService = require('./services/marketService');
 
 const simulation = new SimulationService(io);
 simulation.start();
+
+// Initialize Market
+marketService.initializeMarket().catch(console.error);
 
 // Middleware
 app.use(cors());

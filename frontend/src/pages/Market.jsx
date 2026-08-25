@@ -2,14 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { ShoppingCart, TrendingUp, TrendingDown, RefreshCcw, Lock } from 'lucide-react';
 import { useGameState } from '../hooks/useGameState';
 
-// Hardcoded for MVP, in a real app this would come from a backend config
+// Using the 12 real resources from the backend
 const MARKET_CATEGORIES = [
-  { id: 'raw', name: 'Raw Materials', unlockLevel: 1, items: ['food', 'water', 'wood', 'stone', 'iron', 'coal'] },
-  { id: 'construction', name: 'Construction', unlockLevel: 4, items: ['steel', 'concrete', 'glass'] },
-  { id: 'industrial', name: 'Industrial', unlockLevel: 5, items: ['oil', 'chemicals', 'machinery'] },
-  { id: 'technology', name: 'Technology', unlockLevel: 6, items: ['electronics', 'lithium', 'natural_gas'] },
-  { id: 'advanced', name: 'Advanced Tech', unlockLevel: 7, items: ['rare_earths', 'advanced_components', 'semiconductors', 'batteries'] },
-  { id: 'future', name: 'Endgame', unlockLevel: 9, items: ['ai_hardware', 'robotics', 'space_technology', 'mega_projects'] }
+  { id: 'raw', name: 'Raw Materials', unlockLevel: 1, items: ['food', 'water', 'energy'] },
+  { id: 'construction', name: 'Construction', unlockLevel: 2, items: ['steel', 'concrete'] },
+  { id: 'industrial', name: 'Industrial', unlockLevel: 3, items: ['oil', 'gas', 'machinery'] },
+  { id: 'technology', name: 'Technology', unlockLevel: 4, items: ['electronics', 'medicine'] },
+  { id: 'advanced', name: 'Advanced Tech', unlockLevel: 5, items: ['rare earths', 'luxury goods'] }
 ];
 
 export default function Market() {
@@ -24,32 +23,19 @@ export default function Market() {
 
   const fetchPrices = () => {
     setLoading(true);
-    fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/market/prices`)
+    fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/market`)
       .then(res => res.json())
       .then(data => {
         if (!data || data.error) return;
-        // In the updated system, we might need a richer market endpoint, but we can simulate the extra goods here if backend doesn't return them yet
-        const arr = Object.keys(data).map(key => ({
-          id: key,
-          name: key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
-          ...data[key]
+        const arr = data.map(item => ({
+          id: item.name, // e.g. "food"
+          name: item.name.replace(/\b\w/g, l => l.toUpperCase()),
+          price: Math.floor(item.currentPrice),
+          trend: item.priceTrend > 0 ? 'up' : 'down',
+          change: `${item.priceTrend > 0 ? '+' : ''}${item.priceTrend.toFixed(1)}%`,
+          globalStock: Math.floor(item.stock)
         }));
         
-        // MVP: Inject missing items for visual completeness based on categories
-        MARKET_CATEGORIES.forEach(cat => {
-          cat.items.forEach(item => {
-            if (!arr.find(c => c.id === item)) {
-              arr.push({
-                id: item,
-                name: item.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                price: Math.floor(Math.random() * 500) + 50,
-                trend: Math.random() > 0.5 ? 'up' : 'down',
-                change: `+${(Math.random() * 5).toFixed(1)}%`
-              });
-            }
-          });
-        });
-
         setCommodities(arr);
         setLoading(false);
       })
@@ -67,22 +53,18 @@ export default function Market() {
 
   const handleTrade = async (commodityId, type) => {
     try {
-      const role = localStorage.getItem('chainquest_cabinet_role') || 'PM';
-      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/market/trade`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/market/${type}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teamId, commodity: commodityId, amount: Number(tradeAmount), type, requesterRole: role })
+        body: JSON.stringify({ teamId, resourceName: commodityId, quantity: Number(tradeAmount) })
       });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error);
         setTimeout(() => setError(null), 3000);
       } else {
-        if (data.status === 'PENDING') {
-          alert(`Trade requires PM approval. It has been sent to the Approval Center.`);
-        } else {
-          alert(`Successfully ${type === 'buy' ? 'bought' : 'sold'} ${tradeAmount} ${commodityId}`);
-        }
+        alert(`Successfully ${type === 'buy' ? 'bought' : 'sold'} ${tradeAmount} ${commodityId}. Cost/Revenue updated!`);
+        fetchPrices(); // Refresh prices & stock
       }
     } catch (e) {
       setError(e.message);
@@ -188,35 +170,33 @@ export default function Market() {
 
                     <div className="space-y-1 mb-6 text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
                       <div className="flex justify-between">
-                        <span>Stockpile:</span>
+                        <span>Your Stockpile:</span>
                         <span className="font-bold text-slate-800">
                           {gameState?.inventory?.[c.id] || gameState?.[c.id] || 0}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Daily Prod:</span>
-                        <span className="font-bold text-emerald-600">
-                          +{gameState?.dailyProduction?.[c.id] || 0}
+                        <span>Global Available:</span>
+                        <span className="font-bold text-slate-800">
+                          {c.globalStock?.toLocaleString()}
                         </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span>Daily Consump:</span>
-                        <span className="font-bold text-red-500">
-                          -{gameState?.dailyConsumption?.[c.id] || 0}
-                        </span>
+                      <div className="flex justify-between font-semibold border-t border-slate-200 mt-2 pt-2">
+                        <span>Total Price:</span>
+                        <span className="text-blue-600">${(c.price * tradeAmount).toLocaleString()}</span>
                       </div>
                     </div>
                     
                     <div className="mt-auto grid grid-cols-2 gap-3">
                       <button 
-                        disabled={isItemLocked}
+                        disabled={isItemLocked || gameState?.treasury < (c.price * tradeAmount)}
                         onClick={() => handleTrade(c.id, 'buy')}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                       >
                         Buy
                       </button>
                       <button 
-                        disabled={isItemLocked}
+                        disabled={isItemLocked || (gameState?.inventory?.[c.id] || gameState?.[c.id] || 0) < tradeAmount}
                         onClick={() => handleTrade(c.id, 'sell')}
                         className="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg transition-colors text-sm border border-slate-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                       >

@@ -235,3 +235,14 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
+
+model MarketResource {
+  id             String   @id @default(uuid())
+  name           String   @unique
+  stock          Float    @default(100000)
+  globalDemand   Float    @default(1000)
+  globalSupply   Float    @default(1000)
+  currentPrice   Float    @default(100.0)
+  priceTrend     Float    @default(0.0) // percentage change last tick
+  updatedAt      DateTime @updatedAt
+}

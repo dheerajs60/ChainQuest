@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DollarSign, TrendingUp, PieChart, Building2, Heart, CheckCircle2 } from 'lucide-react';
+import { DollarSign, TrendingUp, PieChart, Building2, Heart, CheckCircle2, FileText, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { useGameState } from '../hooks/useGameState';
 
 const AVAILABLE_POLICIES = [
@@ -165,15 +165,15 @@ export default function Economy() {
             </div>
             
             <div>
-              <div className="flex justify-between text-sm font-semibold mb-2">
+              <div className="flex justify-between text-sm font-semibold mb-2 mt-4">
                 <span className="text-slate-700">Defense</span>
-                <span className="text-red-500">{budgets.defense}%</span>
+                <span className="text-amber-500">{budgets.defense}%</span>
               </div>
               <input 
                 type="range" min="0" max="100" 
                 value={budgets.defense} 
                 onChange={(e) => handleBudgetChange('defense', e.target.value)}
-                className="w-full accent-red-500 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+                className="w-full accent-amber-500 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer"
               />
             </div>
           </div>
@@ -211,6 +211,81 @@ export default function Economy() {
           </div>
         </div>
 
+      </div>
+
+      {/* Treasury Ledger Section */}
+      <div className="mt-8 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+        <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2 mb-6">
+          <FileText size={20} className="text-blue-600"/> Treasury Ledger
+        </h2>
+        
+        {(() => {
+          let expenses = { maintenance: 0, budget: 0, net: 0 };
+          try {
+            if (gameState?.activeTreaties) {
+              expenses = typeof gameState.activeTreaties === 'string' ? JSON.parse(gameState.activeTreaties) : gameState.activeTreaties;
+            }
+          } catch(e) {}
+          
+          return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wide mb-4 flex items-center gap-2">
+                  <ArrowUpRight size={16} className="text-emerald-500"/> Revenue
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600 font-medium">Income Tax</span>
+                    <span className="text-emerald-600 font-bold">+${(gameState?.taxRevenue || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div className="mt-4 pt-4 border-t border-slate-200 flex justify-between">
+                  <span className="text-slate-800 font-bold">Total Gross Revenue</span>
+                  <span className="text-emerald-600 font-bold text-lg">+${(gameState?.taxRevenue || 0).toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wide mb-4 flex items-center gap-2">
+                  <ArrowDownRight size={16} className="text-red-500"/> Expenses
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-slate-600 font-medium">Building Maintenance</span>
+                    <span className="text-red-500 font-bold">-${(expenses?.maintenance || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-600 font-medium">Budget Programs (Pop)</span>
+                    <span className="text-red-500 font-bold">-${(expenses?.budget || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div className="mt-4 pt-4 border-t border-slate-200 flex justify-between">
+                  <span className="text-slate-800 font-bold">Total Operational Cost</span>
+                  <span className="text-red-500 font-bold text-lg">-${((expenses?.maintenance || 0) + (expenses?.budget || 0)).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        <div className="mt-6 p-4 rounded-xl border border-slate-200 flex justify-between items-center bg-white shadow-sm">
+          <span className="text-lg font-bold text-slate-700">Projected Monthly Net Balance:</span>
+          {(() => {
+            let expenses = { maintenance: 0, budget: 0, net: 0 };
+            try {
+              if (gameState?.activeTreaties) {
+                expenses = typeof gameState.activeTreaties === 'string' ? JSON.parse(gameState.activeTreaties) : gameState.activeTreaties;
+              }
+            } catch(e) {}
+            
+            const netIncome = expenses.net || 0;
+            return (
+              <span className={`text-2xl font-bold ${netIncome >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {netIncome >= 0 ? '+' : ''}${netIncome.toLocaleString()}
+              </span>
+            );
+          })()}
+        </div>
       </div>
     </div>
   );
