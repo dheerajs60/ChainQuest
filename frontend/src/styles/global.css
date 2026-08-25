@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Geist', 'Inter', system-ui, sans-serif;
+
+  --color-primary-navy: #0F172A;
+  --color-primary-navy-blue: #1E293B;
+  
+  --color-bg-main: #F8FAFC;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-secondary: #F1F5F9;
+  
+  --color-border-main: #E2E8F0;
+  
+  --color-accent-blue: #2563EB;
+  --color-accent-cyan: #06B6D4;
+  --color-accent-ctk: #7C3AED;
+  --color-accent-hbar: #6366F1;
+  
+  --color-status-success: #10B981;
+  --color-status-warning: #F59E0B;
+  --color-status-danger: #EF4444;
+  --color-status-info: #0EA5E9;
+  
+  --color-metric-pop: #3B82F6;
+  --color-metric-econ: #10B981;
+  --color-metric-energy: #F59E0B;
+  --color-metric-water: #06B6D4;
+  --color-metric-happy: #F43F5E;
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-bg-main text-slate-800 antialiased min-h-screen overflow-hidden;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading font-semibold text-slate-900 tracking-tight;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Base utility for map container */
+.map-container {
+  @apply w-full h-full relative overflow-hidden bg-[#e2e8f0];
+}
+
+/* 
+ * ----------------------------------------
+ * Admin Layout (Full Screen)
+ * ----------------------------------------
+ */
+.admin-app-container {
+  @apply flex min-h-screen w-full bg-slate-50 overflow-hidden;
+}
+
+.admin-sidebar {
+  @apply fixed top-0 left-0 h-screen bg-slate-900 text-white flex flex-col border-r border-slate-800 shadow-xl z-50;
+  width: 260px;
+}
+
+.admin-sidebar-header {
+  @apply h-16 flex items-center px-6 border-b border-slate-800;
+}
+
+.admin-sidebar-nav {
+  @apply flex-1 py-6 px-4 flex flex-col gap-2 overflow-y-auto;
+}
+
+.admin-nav-link {
+  @apply flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 font-medium transition-all duration-200;
+}
+
+.admin-nav-link:hover {
+  @apply bg-slate-800 text-white;
+}
+
+.admin-nav-link.active {
+  @apply bg-blue-600 text-white shadow-md shadow-blue-900/50;
+}
+
+.admin-main-content {
+  @apply flex-1 flex flex-col min-h-screen bg-[#F8FAFC];
+  margin-left: 260px;
+  width: calc(100vw - 260px);
+}
+
+.admin-topbar {
+  @apply h-16 bg-white border-b border-slate-200 flex justify-between items-center px-8 shadow-sm z-40 sticky top-0;
+}
+
+.admin-page-content {
+  @apply p-8 flex-1 overflow-y-auto;
+}

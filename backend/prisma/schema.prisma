@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  password  String
+  walletAddress String? // Connected wallet
+  walletStatus  String  @default("Unverified") // "Unverified", "Verified"
+  country   Country?
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   // PM, FINANCE, INFRASTRUCTURE, DIPLOMACY
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Country {
+  id               String   @id @default(uuid())
+  name             String
+  teamId           String   @unique
+  team             Team     @relation(fields: [teamId], references: [id])
+  
+  // Economy & Resources
+  gdp              Float    @default(10000000)
+  treasury         Float    @default(5000000)
+  ctkBalance       Float    @default(10000)
+  debt             Float    @default(0)
+  population       Int      @default(50000)
+  satisfaction     Float    @default(50.0) // 0 to 100
+  inflation        Float    @default(2.5)  // Inflation rate %
+  unemployment     Float    @default(5.0)  // Unemployment rate %
+  taxRevenue       Float    @default(0)    // Last tick tax collection
+  
+  // Progression System
+  level               Int      @default(1)
+  cityLevel           Int      @default(1)
+  economicLevel       Int      @default(1)
+  techLevel           Int      @default(1)
+  diplomacyLevel      Int      @default(1)
+  
+  xp                  Int      @default(0)
+  cityXp              Int      @default(0)
+  economicXp          Int      @default(0)
+  techXp              Int      @default(0)
+  diplomacyXp         Int      @default(0)
+  
+  unlockedTech        Json?    @default("[]")
+  
+  // Resource Balances
+  food             Float    @default(1000)
+  water            Float    @default(1000)
+  energy           Float    @default(1000)
+  materials        Float    @default(500)
+  inventory        Json?    @default("{}") // Unlimited advanced commodities
+  
+  // Land Unlocks (Stores an array of unlocked grid chunks, e.g. [{startX: 40, endX: 59, startY: 40, endY: 59}])
+  unlockedLand     Json?
+  
+  // Phase 4 & 5: Macro-Economy and Crises
+  dailyConsumption    Json?    @default("{}")
+  dailyProduction     Json?    @default("{}")
+  diplomaticRelations Json?    @default("{}")
+  crises              Json?    @default("[]")
+  activeTreaties      Json?    @default("[]")
+  
+  pollution           Float    @default(0)
+  transportEfficiency Float    @default(100)
+  
+  // Policies & Economy
+  taxRate          Float    @default(12.0)
+  activePolicies   Json?    @default("[]") // Array of strings e.g. ["universal_healthcare", "carbon_tax"]
+  budgets          Json?    @default("{\"infrastructure\": 45, \"healthcare\": 25, \"education\": 20, \"defense\": 10}")
+  
+  buildings        Building[]
+  bills            Bill[]
+  projects         Project[]
+  roadNodes        RoadNode[]
+  roadEdges        RoadEdge[]
+  sentOffers       TradeOffer[] @relation("SentOffers")
+  receivedOffers   TradeOffer[] @relation("ReceivedOffers")
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model TradeOffer {
+  id             String   @id @default(uuid())
+  senderId       String
+  sender         Country  @relation("SentOffers", fields: [senderId], references: [id])
+  receiverId     String
+  receiver       Country  @relation("ReceivedOffers", fields: [receiverId], references: [id])
+  
+  offerResource  String   // "treasury", "steel", "energy"
+  offerAmount    Float
+  requestResource String  // "treasury", "steel", "energy"
+  requestAmount  Float
+  status         String   @default("Pending") // Pending, Accepted, Rejected
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Building {
+  id               String   @id @default(uuid())
+  type             String
+  status           String   @default("Active") // Construction, Active, Abandoned
+  level            Int      @default(1)
+  xCoord           Float
+  yCoord           Float
+  rotation         Float    @default(0)
+  countryId        String
+  country          Country  @relation(fields: [countryId], references: [id])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model RoadNode {
+  id        String   @id @default(uuid())
+  xCoord    Float
+  yCoord    Float
+  countryId String
+  country   Country  @relation(fields: [countryId], references: [id])
+}
+
+model RoadEdge {
+  id        String   @id @default(uuid())
+  startNodeId String
+  endNodeId   String
+  countryId   String
+  country     Country  @relation(fields: [countryId], references: [id])
+}
+
+model Bill {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  type        String   // Tax Reform, Infrastructure, etc.
+  status      String   // Proposed, Passed, Rejected
+  proposer    String   // Role of the proposer
+  countryId   String
+  country     Country  @relation(fields: [countryId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model GlobalEvent {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  type        String   // Crisis, Boom, Discovery
+  impact      Json     // Affected metrics
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Transaction {
+  id               String   @id @default(uuid())
+  hash             String?  // Blockchain tx hash
+  type             String   // "Grant", "Land", "Build", "Trade"
+  sender           String
+  receiver         String
+  asset            String   // "CTK", "HBAR", etc.
+  amount           Float
+  gasFee           Float    @default(0)
+  
+  // Phase 4 Approval Flow
+  status           String   @default("Pending") // Draft, Pending, Approved, Rejected, Confirmed, Failed
+  requesterRole    String?  // PM, Finance, etc.
+  approverRole     String?  // PM
+  reason           String?
+  target           String?
+  
+  createdAt        DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  teamId      String
+  user        String?
+  role        String
+  action      String
+  amount      Float?
+  target      String?
+  result      String?
+  timestamp   DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  teamId      String
+  role        String   @default("ALL") // "PM", "FINANCE", "INFRA", "DIPLOMACY", "ALL"
+  message     String
+  type        String   @default("INFO") // "INFO", "WARNING", "SUCCESS", "ERROR"
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model DiplomaticAgreement {
+  id          String   @id @default(uuid())
+  senderId    String
+  receiverId  String
+  type        String   // "Trade", "Alliance", "Treaty"
+  terms       Json
+  status      String   @default("Pending") // Pending, Active, Rejected, Expired
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  status      String   @default("Planning") // Planning, Funded, Under Construction, Completed, Cancelled
+  cost        Float    @default(0)
+  funding     Float    @default(0)
+  progress    Float    @default(0) // 0 to 100
+  countryId   String
+  country     Country  @relation(fields: [countryId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
