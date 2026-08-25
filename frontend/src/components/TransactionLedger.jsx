@@ -1,11 +1,33 @@
-import React, { useState } from 'react';
-import { useWeb3 } from '../context/Web3Context';
-import { Activity, ChevronDown, ChevronUp, Link as LinkIcon, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Activity, ChevronDown, ChevronUp, Link as LinkIcon, CheckCircle2, Clock, XCircle, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function TransactionLedger() {
-  const { transactions } = useWeb3();
+  const [transactions, setTransactions] = useState([]);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const teamId = localStorage.getItem('chainquest_team_id');
+
+  const fetchTransactions = async () => {
+    if (!teamId) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/economy/transactions/${teamId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setTransactions(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchTransactions();
+    const interval = setInterval(fetchTransactions, 5000); // Polling for async updates
+    return () => clearInterval(interval);
+  }, [teamId]);
 
   return (
     <div className="relative">
@@ -47,22 +69,30 @@ export default function TransactionLedger() {
                 transactions.map((tx, idx) => (
                   <div key={idx} className="p-3 bg-[#0F172A] rounded-xl border border-white/5 text-xs flex flex-col gap-2">
                     <div className="flex justify-between items-center">
-                      <span className="font-semibold text-slate-300 capitalize">{tx.type}</span>
-                      <span className={`flex items-center gap-1 font-medium ${tx.status === 'confirmed' ? 'text-emerald-400' : tx.status === 'failed' ? 'text-red-400' : 'text-amber-400'}`}>
-                        {tx.status === 'confirmed' ? <CheckCircle2 size={12} /> : tx.status === 'failed' ? <XCircle size={12} /> : <Clock size={12} />}
+                      <span className="font-semibold text-slate-300 capitalize">{tx.type} - {tx.asset}</span>
+                      <span className={`flex items-center gap-1 font-medium ${tx.status === 'CONFIRMED' ? 'text-emerald-400' : tx.status === 'FAILED' ? 'text-red-400' : 'text-amber-400'}`}>
+                        {tx.status === 'CONFIRMED' ? <CheckCircle2 size={12} /> : tx.status === 'FAILED' ? <XCircle size={12} /> : <RefreshCw size={12} className="animate-spin" />}
                         {tx.status}
                       </span>
                     </div>
+                    <div className="text-slate-400 flex items-center justify-between gap-1">
+                      <span>Amount: <strong className="text-white">{tx.amount.toLocaleString()}</strong></span>
+                      {tx.gasFee > 0 && <span className="text-[10px] text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded">Gas: {tx.gasFee} ℏ</span>}
+                    </div>
                     <div className="text-slate-400 flex items-center gap-1">
                       Hash: 
-                      <a 
-                        href={`https://hashscan.io/testnet/transaction/${tx.hash}`} 
-                        target="_blank" 
-                        rel="noreferrer"
-                        className="text-[#2563EB] hover:text-[#3B82F6] flex items-center gap-1 ml-1"
-                      >
-                        {tx.hash.substring(0, 10)}... <LinkIcon size={10} />
-                      </a>
+                      {tx.hash ? (
+                        <a 
+                          href={`https://hashscan.io/testnet/transaction/${tx.hash}`} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-[#2563EB] hover:text-[#3B82F6] flex items-center gap-1 font-mono truncate"
+                        >
+                          {tx.hash.substring(0, 16)}... <LinkIcon size={10} />
+                        </a>
+                      ) : (
+                        <span className="font-mono text-slate-500">Processing...</span>
+                      )}
                     </div>
                   </div>
                 ))

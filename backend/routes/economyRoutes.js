@@ -4,6 +4,23 @@ const prisma = require('../prismaClient');
 const mlService = require('../services/mlService');
 
 // Get current economy status and predictions
+router.get('/transactions/:teamId', async (req, res) => {
+  try {
+    const { teamId } = req.params;
+    const country = await prisma.country.findUnique({ where: { teamId } });
+    if (!country) return res.status(404).json({ error: "Country not found" });
+
+    const txs = await prisma.transaction.findMany({
+      where: { sender: country.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20
+    });
+    res.json(txs);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch transactions" });
+  }
+});
+
 router.get('/:teamId', async (req, res) => {
   try {
     const { teamId } = req.params;

@@ -23,10 +23,14 @@ const diplomacyRoutes = require('./routes/diplomacyRoutes');
 const marketRoutes = require('./routes/marketRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { SimulationService } = require('./services/simulationService');
+const { BlockchainService } = require('./services/blockchainService');
 const marketService = require('./services/marketService');
 
 const simulation = new SimulationService(io);
 simulation.start();
+
+const blockchain = new BlockchainService(io);
+blockchain.start();
 
 // Initialize Market
 marketService.initializeMarket().catch(console.error);
